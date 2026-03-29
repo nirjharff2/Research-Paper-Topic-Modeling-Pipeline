@@ -1,0 +1,50 @@
+config.py contains - ORCID ID, API URLs, Processing thresholds, LDA parameters, File output names, Stopword lists
+
+main.py coordinates all modules in sequence.
+
+data_fetcher.py fetch publication metadata from OpenAlex.
+It takes ORCID ID as input.
+Then it creates retry-enabled session, query OpenAlex with cursor pagination, collect all results, then extracts (pdf_url, title, year)
+Then it filters  PDF with URLs.
+Outputs "df_pdf", a DataFrame containing: (title, year, pdf_url, metadata).
+
+pdf_processor.py downloads PDFs, extract text, clean invalid files, and chunk documents.
+ThreadPoolExecutor, extract text using PyMuPDF (fitz)
+removes access denied pages, very short texts
+Splits long documents into 1000-word chunks.
+input: df_pdf & output: df_chunks (A DataFrame containing [title, year, chunk_text])
+
+text_processor.py prepares text for topic modeling.
+Lowercase, Remove references section, Remove numbers, Remove URLs/emails, Remove punctuation
+NLTK stopwords, Domain-specific stopwords, WordNetLemmatizer
+Build bigrams, Build trigrams
+Create Dictionary & Corpus - Filter rare words, Filter overly common words, Create bag-of-words corpus
+input: df_chunks & output: [dictionary, corpus, texts, df_chunks (with processed_text)]
+
+topic_modeler.py trains and analyzes LDA model.
+Train models with 2-8 topics, Compute coherence scores, Select best number of topics
+Train Final LDA Model using: auto alpha, auto eta, multiple passes, high iterations
+For each document chunk: Get topic distribution, Assign dominant topic
+
+visualizer.py generates insights and save outputs.
+
+
+
+
+Workflow:
+
+START
+  ↓
+Load Config
+  ↓
+DataFetcher → df_pdf
+  ↓
+PDFProcessor → df_chunks
+  ↓
+TextProcessor → dictionary + corpus
+  ↓
+TopicModeler → lda_model + topic assignments
+  ↓
+Visualizer → Reports + Files
+  ↓
+END
